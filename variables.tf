@@ -15,6 +15,11 @@ Optional:
     - point_in_time_restore (block):
         - restore_point_in_time (required)
         - source_database_id (required)
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - read (optional)
+        - update (optional)
 EOT
 
   type = map(object({
@@ -32,6 +37,37 @@ EOT
       restore_point_in_time = string
       source_database_id    = string
     }))
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      read   = optional(string)
+      update = optional(string)
+    }))
   }))
+  validation {
+    condition = alltrue([
+      for k, v in var.mssql_managed_databases : (
+        v.long_term_retention_policy == null || (v.long_term_retention_policy.week_of_year == null || (v.long_term_retention_policy.week_of_year >= 0 && v.long_term_retention_policy.week_of_year <= 52))
+      )
+    ])
+    error_message = "must be between 0 and 52"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.mssql_managed_databases : (
+        v.short_term_retention_days == null || (v.short_term_retention_days >= 1 && v.short_term_retention_days <= 35)
+      )
+    ])
+    error_message = "must be between 1 and 35"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.mssql_managed_databases : (
+        v.tags == null || (length(v.tags) <= 50)
+      )
+    ])
+    error_message = "[from tags.Validate: invalid when len(value) > 50]"
+  }
+  # Note: 13 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
