@@ -47,6 +47,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.mssql_managed_databases : (
+        can(regex("^[^<>*%&:\\\\\\/?]{0,127}[^\\s.<>*%&:\\\\\\/?]$", v.name))
+      )
+    ])
+    error_message = "can't end with '.' or ' ', can't contain '<,>,*,%,&,:,\\,/,?' or control characters, and can't have more than 128 characters"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.mssql_managed_databases : (
         v.long_term_retention_policy == null || (v.long_term_retention_policy.week_of_year == null || (v.long_term_retention_policy.week_of_year >= 0 && v.long_term_retention_policy.week_of_year <= 52))
       )
     ])
@@ -68,6 +76,6 @@ EOT
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 13 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 9 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
